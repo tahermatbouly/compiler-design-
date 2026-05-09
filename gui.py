@@ -2,12 +2,13 @@ import tkinter as tk
 from tkinter import ttk, scrolledtext
 from lexer import Lexer
 from semantic_analyzer import SemanticAnalyzer
+from interpreter import Interpreter
 
 
 class ModernGUI:
     def __init__(self, root):
         self.root = root
-        self.root.title("Compiler - Phase 1 & 2")
+        self.root.title("Compiler - Phase 1, 2 & 3")
         self.root.geometry("1300x750")
         self.root.configure(bg='#0d1117')
 
@@ -25,6 +26,7 @@ class ModernGUI:
             'number': '#79c0ff',
             'string': '#a5d6ff',
             'table_header': '#21262d',
+            'memory': '#7ee787'
         }
 
         self._last_tokens = []
@@ -33,12 +35,12 @@ class ModernGUI:
     # ------------------------------------------------------------------ UI
 
     def setup_ui(self):
-        # ---- header ----
+        # ... (rest of setup_ui header and left panel remains similar, just need to update buttons)
         header = tk.Frame(self.root, bg=self.colors['secondary_bg'], height=60)
         header.pack(fill='x', padx=10, pady=(10, 0))
         header.pack_propagate(False)
 
-        tk.Label(header, text="Compiler",
+        tk.Label(header, text="Compiler Design Project - Phase 3",
                  font=('Segoe UI', 20, 'bold'),
                  bg=self.colors['secondary_bg'],
                  fg=self.colors['accent']).pack(side='left', padx=20, pady=15)
@@ -76,28 +78,36 @@ class ModernGUI:
         btn_frame.pack(fill='x', padx=10, pady=10)
 
         self.scan_btn = tk.Button(
-            btn_frame, text="Scan  (Phase 1)",
+            btn_frame, text="Scan",
             command=self._scan_code,
             bg=self.colors['success'], fg='white',
-            font=('Segoe UI', 11, 'bold'),
-            relief='flat', padx=16, pady=8, cursor='hand2')
-        self.scan_btn.pack(side='left', padx=5)
+            font=('Segoe UI', 10, 'bold'),
+            relief='flat', padx=12, pady=6, cursor='hand2')
+        self.scan_btn.pack(side='left', padx=3)
 
         self.analyze_btn = tk.Button(
-            btn_frame, text="Analyze  (Phase 2)",
+            btn_frame, text="Analyze",
             command=self._analyze_code,
             bg=self.colors['accent'], fg='white',
-            font=('Segoe UI', 11, 'bold'),
-            relief='flat', padx=16, pady=8, cursor='hand2')
-        self.analyze_btn.pack(side='left', padx=5)
+            font=('Segoe UI', 10, 'bold'),
+            relief='flat', padx=12, pady=6, cursor='hand2')
+        self.analyze_btn.pack(side='left', padx=3)
+
+        self.execute_btn = tk.Button(
+            btn_frame, text="Execute (P3)",
+            command=self._execute_code,
+            bg=self.colors['operator'], fg='black',
+            font=('Segoe UI', 10, 'bold'),
+            relief='flat', padx=12, pady=6, cursor='hand2')
+        self.execute_btn.pack(side='left', padx=3)
 
         self.clear_btn = tk.Button(
             btn_frame, text="Clear",
             command=self._clear_all,
             bg=self.colors['error'], fg='white',
-            font=('Segoe UI', 11, 'bold'),
-            relief='flat', padx=16, pady=8, cursor='hand2')
-        self.clear_btn.pack(side='left', padx=5)
+            font=('Segoe UI', 10, 'bold'),
+            relief='flat', padx=12, pady=6, cursor='hand2')
+        self.clear_btn.pack(side='left', padx=3)
 
         # Notebook
         style = ttk.Style()
@@ -113,17 +123,13 @@ class ModernGUI:
         style.map('Dark.TNotebook.Tab',
                   background=[('selected', self.colors['accent'])],
                   foreground=[('selected', 'white')])
-        style.configure('modern.Horizontal.TProgressbar',
-                        background=self.colors['accent'],
-                        troughcolor=self.colors['secondary_bg'],
-                        borderwidth=0, thickness=4)
 
         self.notebook = ttk.Notebook(right_panel, style='Dark.TNotebook')
         self.notebook.pack(fill='both', expand=True, padx=10, pady=(0, 10))
 
         # Tab 1 — Lexer output
         tab1 = tk.Frame(self.notebook, bg=self.colors['secondary_bg'])
-        self.notebook.add(tab1, text='Phase 1 — Tokens')
+        self.notebook.add(tab1, text='Tokens')
 
         self.tokens_output = scrolledtext.ScrolledText(
             tab1, wrap=tk.WORD,
@@ -136,9 +142,8 @@ class ModernGUI:
 
         # Tab 2 — Semantic analysis output
         tab2 = tk.Frame(self.notebook, bg=self.colors['secondary_bg'])
-        self.notebook.add(tab2, text='Phase 2 — Semantic')
+        self.notebook.add(tab2, text='Semantic')
 
-        # Symbol table (top half)
         tk.Label(tab2, text="Symbol Table",
                  font=('Segoe UI', 11, 'bold'),
                  bg=self.colors['secondary_bg'],
@@ -174,24 +179,48 @@ class ModernGUI:
         self.sym_tree.pack(side='left', fill='both', expand=True)
         vsb.pack(side='right', fill='y')
 
-        # Errors / warnings (bottom half)
-        tk.Label(tab2, text="Errors & Warnings",
-                 font=('Segoe UI', 11, 'bold'),
-                 bg=self.colors['secondary_bg'],
-                 fg=self.colors['text']).pack(anchor='w', padx=10, pady=(4, 2))
-
         self.semantic_output = scrolledtext.ScrolledText(
             tab2, wrap=tk.WORD,
             bg='#1c2128', fg=self.colors['text'],
             font=('Consolas', 10), relief='flat',
-            padx=10, pady=10, state='disabled', height=10)
+            padx=10, pady=10, state='disabled', height=8)
         self.semantic_output.pack(fill='both', expand=True, padx=10, pady=(0, 8))
-
         self._configure_tags(self.semantic_output)
 
+        # Tab 3 — Memory output
+        tab3 = tk.Frame(self.notebook, bg=self.colors['secondary_bg'])
+        self.notebook.add(tab3, text='Memory (Phase 3)')
+
+        tk.Label(tab3, text="Memory Update Log (Dynamic)",
+                 font=('Segoe UI', 11, 'bold'),
+                 bg=self.colors['secondary_bg'],
+                 fg=self.colors['text']).pack(anchor='w', padx=10, pady=(8, 2))
+
+        mem_frame = tk.Frame(tab3, bg=self.colors['secondary_bg'])
+        mem_frame.pack(fill='both', expand=True, padx=10, pady=(0, 4))
+
+        mcols = ('Step', 'Variable', 'Value', 'Line')
+        self.mem_tree = ttk.Treeview(mem_frame, columns=mcols,
+                                     show='headings', style='Dark.Treeview',
+                                     height=10)
+        for col in mcols:
+            self.mem_tree.heading(col, text=col)
+            self.mem_tree.column(col, width=100, anchor='center')
+        
+        mvsb = ttk.Scrollbar(mem_frame, orient='vertical', command=self.mem_tree.yview)
+        self.mem_tree.configure(yscrollcommand=mvsb.set)
+        self.mem_tree.pack(side='left', fill='both', expand=True)
+        mvsb.pack(side='right', fill='y')
+
+        self.memory_summary = scrolledtext.ScrolledText(
+            tab3, wrap=tk.WORD,
+            bg='#1c2128', fg=self.colors['memory'],
+            font=('Consolas', 11, 'bold'), relief='flat',
+            padx=10, pady=10, state='disabled', height=5)
+        self.memory_summary.pack(fill='both', expand=True, padx=10, pady=(0, 8))
+
         # Status bar + progress
-        self.progress = ttk.Progressbar(self.root, mode='indeterminate',
-                                        style='modern.Horizontal.TProgressbar')
+        self.progress = ttk.Progressbar(self.root, mode='indeterminate')
         self.progress.pack(fill='x', padx=10, pady=(0, 2))
 
         self.status_var = tk.StringVar(value="Ready")
@@ -222,137 +251,112 @@ class ModernGUI:
 
     def _scan_code(self):
         code = self.code_input.get('1.0', tk.END).strip()
-        if not code:
-            self._write_output(self.tokens_output,
-                               "Please enter some code first.\n", 'error')
-            return
+        if not code: return
         self.progress.start(10)
-        self.status_var.set("Scanning…")
-        self.scan_btn.config(state='disabled')
-        self.root.after(400, lambda: self._do_scan(code))
+        self._do_scan(code)
 
     def _do_scan(self, code):
         lexer = Lexer(code)
         tokens, errors = lexer.tokenize()
         self._last_tokens = tokens
-
         out = self.tokens_output
         out.config(state='normal')
         out.delete('1.0', tk.END)
-
         out.insert(tk.END, "=== TOKENS ===\n\n", 'header')
         for tok in tokens:
-            if tok.type == 'EOF':
-                break
+            if tok.type == 'EOF': break
             out.insert(tk.END, f"{tok.type:20} ", 'type')
             out.insert(tk.END, f"| {tok.value:15} ", 'value')
             out.insert(tk.END, f"| Line {tok.line}, Col {tok.column}\n", 'meta')
-
-        if errors:
-            out.insert(tk.END, "\n=== LEXER ERRORS ===\n\n", 'error_header')
-            for e in errors:
-                out.insert(tk.END, f"  {e}\n", 'error')
-
         out.config(state='disabled')
         self.progress.stop()
-        self.status_var.set(
-            f"Phase 1 done — {len(tokens) - 1} token(s)"
-            + (f", {len(errors)} error(s)" if errors else ""))
-        self.scan_btn.config(state='normal')
         self.notebook.select(0)
-
-        self.root.after(150, lambda: self.scan_btn.config(
-            bg='#2ea043',
-            **{}
-        ))
-        self.root.after(350, lambda: self.scan_btn.config(
-            bg=self.colors['success']))
 
     def _analyze_code(self):
         code = self.code_input.get('1.0', tk.END).strip()
-        if not code:
-            self._write_output(self.semantic_output,
-                               "Please enter some code first.\n", 'error')
-            return
+        if not code: return
         self.progress.start(10)
-        self.status_var.set("Running semantic analysis…")
-        self.analyze_btn.config(state='disabled')
-        self.root.after(400, lambda: self._do_analyze(code))
+        self._do_analyze(code)
 
     def _do_analyze(self, code):
-        # Re-lex to get fresh tokens
         lexer = Lexer(code)
-        tokens, lex_errors = lexer.tokenize()
-
+        tokens, _ = lexer.tokenize()
         analyzer = SemanticAnalyzer(tokens)
         symbol_table, errors, warnings = analyzer.analyze()
-
-        # ---- populate symbol table ----
-        for row in self.sym_tree.get_children():
-            self.sym_tree.delete(row)
-
+        for row in self.sym_tree.get_children(): self.sym_tree.delete(row)
         for name, info in symbol_table.items():
             init_str = "Yes" if info['initialized'] else "No"
-            self.sym_tree.insert('', tk.END,
-                                 values=(name, info['type'],
-                                         info['line'], info['column'],
-                                         init_str))
-
-        # ---- populate error/warning panel ----
+            self.sym_tree.insert('', tk.END, values=(name, info['type'], info['line'], info['column'], init_str))
+        
         out = self.semantic_output
         out.config(state='normal')
         out.delete('1.0', tk.END)
-
-        if lex_errors:
-            out.insert(tk.END, "=== LEXER ERRORS ===\n", 'error_header')
-            for e in lex_errors:
-                out.insert(tk.END, f"  {e}\n", 'error')
-            out.insert(tk.END, "\n")
-
         if errors:
             out.insert(tk.END, "=== SEMANTIC ERRORS ===\n", 'error_header')
-            for e in errors:
-                out.insert(tk.END, f"  {e}\n", 'error')
-            out.insert(tk.END, "\n")
-
-        if warnings:
-            out.insert(tk.END, "=== WARNINGS ===\n", 'header')
-            for w in warnings:
-                out.insert(tk.END, f"  {w}\n", 'warning')
-            out.insert(tk.END, "\n")
-
-        if not errors and not warnings and not lex_errors:
-            out.insert(tk.END, "No errors found — semantics are valid.\n", 'ok')
-
+            for e in errors: out.insert(tk.END, f"  {e}\n", 'error')
+        else:
+            out.insert(tk.END, "No semantic errors found.\n", 'ok')
         out.config(state='disabled')
         self.progress.stop()
-        total_err = len(errors) + len(lex_errors)
-        self.status_var.set(
-            f"Phase 2 done — {len(symbol_table)} symbol(s), "
-            f"{total_err} error(s), {len(warnings)} warning(s)"
-        )
-        self.analyze_btn.config(state='normal')
         self.notebook.select(1)
+        return symbol_table
+
+    def _execute_code(self):
+        code = self.code_input.get('1.0', tk.END).strip()
+        if not code: return
+        self.progress.start(10)
+        self.status_var.set("Executing Phase 3...")
+        self.root.after(300, lambda: self._do_execute(code))
+
+    def _do_execute(self, code):
+        lexer = Lexer(code)
+        tokens, _ = lexer.tokenize()
+        
+        analyzer = SemanticAnalyzer(tokens)
+        symbol_table, errors, _ = analyzer.analyze()
+        
+        if errors:
+            self.status_var.set("Cannot execute: Semantic errors found.")
+            self.notebook.select(1)
+            self.progress.stop()
+            return
+
+        interpreter = Interpreter(tokens, symbol_table)
+        final_memory, history, runtime_errors = interpreter.execute()
+
+        # Update Memory Table
+        for row in self.mem_tree.get_children(): self.mem_tree.delete(row)
+        for i, (var, val, line) in enumerate(history):
+            self.mem_tree.insert('', tk.END, values=(i+1, var, val, f"Line {line}"))
+
+        # Update Summary
+        out = self.memory_summary
+        out.config(state='normal')
+        out.delete('1.0', tk.END)
+        out.insert(tk.END, "=== FINAL MEMORY STATE ===\n", 'header')
+        for var, val in final_memory.items():
+            out.insert(tk.END, f"{var} = {val}\n")
+        
+        if runtime_errors:
+            out.insert(tk.END, "\n=== RUNTIME ERRORS ===\n", 'error_header')
+            for e in runtime_errors: out.insert(tk.END, f"  {e}\n", 'error')
+            
+        out.config(state='disabled')
+        self.progress.stop()
+        self.status_var.set("Phase 3 complete.")
+        self.notebook.select(2)
 
     def _clear_all(self):
         self.code_input.delete('1.0', tk.END)
-        self.tokens_output.config(state='normal')
-        self.tokens_output.delete('1.0', tk.END)
-        self.tokens_output.config(state='disabled')
-        self.semantic_output.config(state='normal')
-        self.semantic_output.delete('1.0', tk.END)
-        self.semantic_output.config(state='disabled')
-        for row in self.sym_tree.get_children():
-            self.sym_tree.delete(row)
+        self.tokens_output.config(state='normal'); self.tokens_output.delete('1.0', tk.END); self.tokens_output.config(state='disabled')
+        self.semantic_output.config(state='normal'); self.semantic_output.delete('1.0', tk.END); self.semantic_output.config(state='disabled')
+        self.memory_summary.config(state='normal'); self.memory_summary.delete('1.0', tk.END); self.memory_summary.config(state='disabled')
+        for row in self.sym_tree.get_children(): self.sym_tree.delete(row)
+        for row in self.mem_tree.get_children(): self.mem_tree.delete(row)
         self.status_var.set("Cleared")
 
-    # ------------------------------------------------------------------ utility
-
     def _write_output(self, widget, text, tag=''):
-        widget.config(state='normal')
-        widget.delete('1.0', tk.END)
-        widget.insert(tk.END, text, tag)
-        widget.config(state='disabled')
+        widget.config(state='normal'); widget.delete('1.0', tk.END); widget.insert(tk.END, text, tag); widget.config(state='disabled')
 
 
 if __name__ == "__main__":
